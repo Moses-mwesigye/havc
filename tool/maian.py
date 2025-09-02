@@ -21,18 +21,22 @@ SOFTWARE.
 '''
 
 from __future__ import print_function
-from web3 import Web3, KeepAliveRPCProvider, IPCProvider
+try:
+    from web3 import Web3  # type: ignore[import]
+except ImportError:
+    Web3 = None
+    print("Warning: web3 package is not installed. Some blockchain features will not work.")
 import argparse,subprocess,sys
 
 
 found_depend = False
 try:
-    import z3
-except:
+    import z3  # type: ignore[import]
+except ImportError:
     print("\033[91m[-] Python module z3 is missing.\033[0m Please install it (check https://github.com/Z3Prover/z3)")
     found_depend = True
 try:
-    import web3
+    import web3  # type: ignore[import]
 except:
     print("\033[91m[-] Python module web3 is missing.\033[0m Please install it (pip install web3).")
     found_depend = True

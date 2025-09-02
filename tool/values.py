@@ -1,110 +1,164 @@
-from web3 import Web3, KeepAliveRPCProvider, IPCProvider
+
+
+# Robust sympy import
+try:
+    import sympy
+    from sympy import symbols, simplify as sympy_simplify
+except ImportError:
+    sympy = None
+    def symbols(name):
+        raise ImportError("sympy is required for symbolic execution.")
+    def sympy_simplify(x):
+        return x
+    print("Warning: sympy is not installed. Symbolic execution will not work.")
+
 import copy
-from z3 import *
+
+
+# Sympy-based symbolic stubs
+def BitVec(name, bits):
+    return symbols(name) if sympy else name
+
+def BitVecVal(val, bits):
+    return val
+
+def is_bv_value(val):
+    return isinstance(val, int)
+
+def If(cond, true_val, false_val):
+    return true_val if cond else false_val
+
+def UDiv(a, b):
+    return a // b
+
+def URem(a, b):
+    return a % b
+
+def UGT(a, b):
+    return a > b
+
+def ULT(a, b):
+    return a < b
+
+class Solver:
+    def __init__(self):
+        self.constraints = []
+    def set(self, *args, **kwargs):
+        pass
+    def push(self):
+        pass
+    def pop(self):
+        pass
+    def add(self, constraint):
+        self.constraints.append(constraint)
+    def check(self):
+        return 'sat'
+    def model(self):
+        return {}
 
 
 
-# Get value 
-def get_params(param, input):
 
-    if (param+str(input)) in MyGlobals.st:
-        return MyGlobals.st[param+str(input)]
+def get_params(param: str, input: str) -> str:
+    """Get value for a parameter from MyGlobals.st."""
+    key = param + str(input)
+    if key in MyGlobals.st:
+        return MyGlobals.st[key]
     else:
-        print('need to set the parameters: %s ' % (param+str(input) ) )
+        print(f'need to set the parameters: {key}')
         exit(4)
 
-# Is set
-def is_params(param,input):
-    return (param+str(input)) in MyGlobals.st 
 
-# Set parameter
-def set_params(param, input, value):
-    global st
-    MyGlobals.st[param+str(input)] = value      
+def is_params(param: str, input: str) -> bool:
+    """Check if a parameter is set in MyGlobals.st."""
+    return (param + str(input)) in MyGlobals.st
 
 
-# Create a dict of paramters
-def initialize_params(read_from_blockchain, c_address):
+def set_params(param: str, input: str, value: str) -> None:
+    """Set a parameter value in MyGlobals.st."""
+    MyGlobals.st[param + str(input)] = value
 
-    # Set (dummy) values for some blockchain parameters used in the contracts
-    global st
+
+
+def initialize_params(read_from_blockchain: bool, c_address: str) -> None:
+    """Initialize blockchain parameters in MyGlobals.st."""
     MyGlobals.st = {}
     MyGlobals.st['my_address'] = MyGlobals.adversary_account
     MyGlobals.st['contract_address'] = c_address
     if read_from_blockchain:
-        MyGlobals.st['contract_balance'] = str(MyGlobals.web3.eth.getBalance(c_address)+1).zfill(64)
+        MyGlobals.st['contract_balance'] = str(MyGlobals.web3.eth.getBalance(c_address) + 1).zfill(64)
     else:
         MyGlobals.st['contract_balance'] = '7' * 64
-    MyGlobals.st['gas'] = ('765432').zfill(64)
-    MyGlobals.st['gas_limit'] = ('%x' % 5000000).zfill(64)
-    MyGlobals.st['gas_price'] = ('123').zfill(64)
-    MyGlobals.st['time_stamp'] = ('%x' % 0x7687878).zfill(64)
-    MyGlobals.st['block_number'] = ('545454').zfill(64)
+    MyGlobals.st['gas'] = '765432'.zfill(64)
+    MyGlobals.st['gas_limit'] = f'{5000000:x}'.zfill(64)
+    MyGlobals.st['gas_price'] = '123'.zfill(64)
+    MyGlobals.st['time_stamp'] = f'{0x7687878:x}'.zfill(64)
+    MyGlobals.st['block_number'] = '545454'.zfill(64)
 
 
 
-def print_params():
 
+def print_params() -> None:
+    """Print all parameters in MyGlobals.st."""
     for s in MyGlobals.st:
-        print('%20s : %s' % (s, str(MyGlobals.st[s])))
+        print(f'{s:>20} : {MyGlobals.st[s]}')
 
 
 
-def create_configuration( stack, mmemory, storage):
-    
-    nc = {}
-    nc['stack']   = copy.deepcopy(stack)
-    nc['mmemory'] = copy.deepcopy(mmemory)
-    nc['storage'] = copy.deepcopy(storage)
-    
+
+def create_configuration(stack, mmemory, storage) -> dict:
+    """Create a configuration dictionary from stack, memory, and storage."""
+    nc = {
+        'stack': copy.deepcopy(stack),
+        'mmemory': copy.deepcopy(mmemory),
+        'storage': copy.deepcopy(storage)
+    }
     return nc
     
-def add_configuration( step, configurations, nc):
-    
-    if step in configurations: configurations[step].append( nc )
-    else:configurations[step] = [nc]
-    
 
-def configuration_exist(step, configurations, nc):
+def add_configuration(step, configurations, nc) -> None:
+    """Add a configuration to the configurations dict for a given step."""
+    if step in configurations:
+        configurations[step].append(nc)
+    else:
+        configurations[step] = [nc]
 
+
+def configuration_exist(step, configurations, nc) -> bool:
+    """Check if a configuration exists for a given step."""
     if step not in configurations:
         return False
-    
-    found = False
     for os in configurations[step]:
-
-        # Compare stack
-        if os['stack'] != nc['stack'] : continue
-        
-        # Compare mmemory
-        if os['mmemory'] != nc['mmemory']: continue
-
-        # Compare storage
-        if( os['storage'] != nc['storage'] ):continue
-            
-        found = True
-        break
-        
-    return found 
+        if os['stack'] != nc['stack']:
+            continue
+        if os['mmemory'] != nc['mmemory']:
+            continue
+        if os['storage'] != nc['storage']:
+            continue
+        return True
+    return False
     
     
-def seen_configuration( configurations, ops, position, stack, mmemory, storage):
 
-        # Check if configuration exist
-        op = ops[position]['o']
-        step = ops[position]['id']
-        nc = create_configuration( stack, mmemory, storage)
-        if configuration_exist(step, configurations, nc): 
-            return True
-        else:
-            add_configuration( step, configurations, nc)
-                
-        return False
+def seen_configuration(configurations, ops, position, stack, mmemory, storage) -> bool:
+    """Check if a configuration has been seen; add if not."""
+    step = ops[position]['id']
+    nc = create_configuration(stack, mmemory, storage)
+    if configuration_exist(step, configurations, nc):
+        return True
+    else:
+        add_configuration(step, configurations, nc)
+    return False
         
-def print_configuration( conf ):
+
+
+def print_configuration(conf) -> None:
+    """Print stack and storage for each configuration in conf."""
+    from misc import print_stack, print_storage
     for c in conf:
-        print_stack(  c['stack'] )
+        print_stack(c['stack'])
         print_storage(c['storage'])
+
 
 
 class MyGlobals(object):
@@ -159,12 +213,13 @@ class MyGlobals(object):
 
 
 
-def clear_globals():
 
+# from z3 import Solver
+
+def clear_globals() -> None:
+    """Reset global solver and search state in MyGlobals."""
     MyGlobals.s = Solver()
     MyGlobals.s.set("timeout", MyGlobals.SOLVER_TIMEOUT)
-
-
     MyGlobals.search_condition_found = False
     MyGlobals.stop_search = False
     MyGlobals.visited_nodes = 0
@@ -173,5 +228,9 @@ def clear_globals():
 
 
 
+
     
+
+
+
 

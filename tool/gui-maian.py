@@ -6,6 +6,11 @@
 #
 # WARNING! All changes made in this file will be lost!
 
+"""
+Graphical User Interface for MAIAN Ethereum smart contract analyzer.
+Modernized for Python 3 and PEP8 compliance.
+"""
+
 try:
     import PyQt5
 except:
@@ -14,22 +19,29 @@ except:
 
 
 from PyQt5 import QtCore, QtGui, QtWidgets
-from Queue import Queue
+from queue import Queue
 import sys
 import subprocess
 import threading
-import platform
+import distro
 import re
 import maian
 import blockchain
 
 
 class WriteStream(object):
+    def flush(self):
+        pass
     def __init__(self,queue):
         self.queue = queue
 
     def write(self, text):
         self.queue.put(text)
+
+    def flush(self):
+        pass
+    def flush(self):
+        pass
 
 class MyReceiver(QtCore.QObject):
     mysignal = QtCore.pyqtSignal(str)
@@ -61,12 +73,13 @@ class LongRunningThing(QtCore.QObject):
 
 
 dfont = "Linux Biolinum O"
-if platform.dist()[0] == 'Ubuntu':
+if distro.id() == 'ubuntu':
     dfont = "Ubuntu Condensed"
 
 
 class Ui_MAIAN(object):
     def setupUi(self, MAIAN):
+        # ...existing widget creation code...
         MAIAN.setObjectName("MAIAN")
         MAIAN.resize(950, 821)
         sizePolicy = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
@@ -295,21 +308,19 @@ class Ui_MAIAN(object):
         self.lineSolidityName_2.setFont(font)
         self.lineSolidityName_2.setAutoFillBackground(False)
         self.lineSolidityName_2.setStyleSheet("background-color:transparent;\n"
-"")
+    "")
         self.lineSolidityName_2.setFrame(False)
         self.lineSolidityName_2.setReadOnly(True)
         self.lineSolidityName_2.setObjectName("lineSolidityName_2")
-
-        self.retranslateUi(MAIAN)
-        QtCore.QMetaObject.connectSlotsByName(MAIAN)
-
-        self.pushStart.clicked.connect(self.start_thread)
-        self.txtLog.textChanged.connect(self.changed_log)
-        self.txtSolidity.textChanged.connect(self.changed_source)
-
+        # Move signal connections to the end to ensure widgets are initialized
         self.last_pos = 0  
         self.locked_text = False
+        self.pushStart.clicked.connect(lambda: self.start_thread())
 
+        # Ensure all labels and input fields are set
+        self.retranslateUi(MAIAN)
+
+    # Move signal connections to the end to ensure widgets are initialized
 
     @QtCore.pyqtSlot(str)
     def changed_source(self):
@@ -553,11 +564,13 @@ if __name__ == "__main__":
 
     thread = QtCore.QThread()
     my_receiver = MyReceiver(queue)
-    my_receiver.mysignal.connect(ui.append_text)
+    my_receiver.mysignal.connect(lambda text: ui.append_text(text))
     my_receiver.moveToThread(thread)
     thread.started.connect(my_receiver.run)
     thread.start()    
 
+
+    sys.exit(app.exec_())
 
     sys.exit(app.exec_())
 

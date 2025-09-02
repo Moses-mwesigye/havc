@@ -16,6 +16,10 @@ def get_one_op( code, pos, size_of_input, debug=False ):
     return (pos + 2 + 2*size_of_input, t)
 
 def parse_code( code, debug = False):
+    """
+    Parse EVM bytecode and Solidity source for analysis.
+    Modernized for Python 3 and PEP8 compliance.
+    """
     ops = list()
 
     i = 0;

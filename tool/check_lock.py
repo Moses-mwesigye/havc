@@ -4,7 +4,9 @@ from values import get_params, set_params, initialize_params, print_params, MyGl
 from execute_block import *  
 
 
-def ether_lock_can_recieve( op, stack, trace, debug ):
+
+def ether_lock_can_recieve(op: str, stack: list, trace: list, debug: bool) -> tuple[bool, bool]:
+    """Check if contract can receive ether."""
 
     # Once STOP/RETURN  is executed, the search can be stoppped
     global stop_search
@@ -13,7 +15,9 @@ def ether_lock_can_recieve( op, stack, trace, debug ):
     return True, True
 
 
-def ether_lock_can_send( op, stack, trace, debug ):
+
+def ether_lock_can_send(op: str, stack: list, trace: list, debug: bool) -> tuple[bool, bool]:
+    """Check if contract can send ether."""
 
 
     # Once one of the instructions that can send Ether is reached, then the search can be stoppped
@@ -37,7 +41,9 @@ def ether_lock_can_send( op, stack, trace, debug ):
         return True, False
 
 
-def run_one_check( max_call_depth, ops, contract_address, debug, read_from_blockchain ):
+
+def run_one_check(max_call_depth: int, ops: list, contract_address: str, debug: bool, read_from_blockchain: bool) -> None:
+    """Run a single check for ether lock with given call depth."""
 
 
 
@@ -62,7 +68,14 @@ def run_one_check( max_call_depth, ops, contract_address, debug, read_from_block
 
 
 
-def check_one_contract_on_ether_lock(contract_bytecode, contract_address, debug = False, read_from_blockchain = False):
+
+def check_one_contract_on_ether_lock(
+    contract_bytecode: str,
+    contract_address: str,
+    debug: bool = False,
+    read_from_blockchain: bool = False
+) -> bool:
+    """Check if a contract is greedy (locks ether)."""
 
 
     print('\033[94m[ ] Check if contract is GREEDY\033[0m\n')

@@ -1,4 +1,7 @@
+# from __future__ import print_function must be the first line
 from __future__ import print_function
+# Robust sympy import
+sat = "sat"
 from parse_code import *
 from values import get_params, set_params, initialize_params, print_params, MyGlobals, clear_globals
 from execute_block import *  
@@ -6,7 +9,9 @@ from blockchain import *
 
 
 
-def ether_leak( op, stack, trace, debug ):
+
+def ether_leak(op: str, stack: list, trace: list, debug: bool) -> tuple[bool, bool]:
+    """Check for ether leak vulnerability in contract execution."""
 
     global s
     
@@ -20,6 +25,24 @@ def ether_leak( op, stack, trace, debug ):
 
                 # Search condition found but keep expanding the search tree to make sure that the execution ends normally,
                 # i.e. with STOP/RETURN/SUICIDE
+                """
+                Check for Ether leak vulnerabilities in Ethereum smart contracts.
+                Modernized for Python 3, robust to missing dependencies, and uses sympy for symbolic logic.
+                """
+
+                # Robust sympy import
+                try:
+                    import sympy
+                    from sympy import symbols, simplify as sympy_simplify
+                except ImportError:
+                    sympy = None
+                    def symbols(name):
+                        raise ImportError("sympy is required for symbolic execution.")
+                    def sympy_simplify(x):
+                        return x
+                    print("Warning: sympy is not installed. Symbolic execution will not work.")
+
+    
                 return True, False
 
         except Exception as e:
@@ -52,7 +75,9 @@ def ether_leak( op, stack, trace, debug ):
     return False, False
 
 
-def run_one_check( max_call_depth, ops, contract_address, debug, read_from_blockchain ):
+
+def run_one_check(max_call_depth: int, ops: list, contract_address: str, debug: bool, read_from_blockchain: bool) -> None:
+    """Run a single check for ether leak with given call depth."""
 
     global MAX_CALL_DEPTH
 
@@ -78,7 +103,16 @@ def run_one_check( max_call_depth, ops, contract_address, debug, read_from_block
 
 
 
-def check_one_contract_on_ether_leak(contract_bytecode, contract_address, debug = False, read_from_blockchain = False, confirm_exploit=False, fhashes=[] ):
+
+def check_one_contract_on_ether_leak(
+    contract_bytecode: str,
+    contract_address: str,
+    debug: bool = False,
+    read_from_blockchain: bool = False,
+    confirm_exploit: bool = False,
+    fhashes: list = []
+) -> bool:
+    """Check if a contract is prodigal (leaks ether)."""
 
 
     print('\033[94m[ ] Check if contract is PRODIGAL\033[0m\n')

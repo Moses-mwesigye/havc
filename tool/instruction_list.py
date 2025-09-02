@@ -55,9 +55,7 @@ cops = {
     "0x59":"MSIZE",
     "0x5a":"GAS",
     "0x5b":"JUMPDEST",
-    "0x5c":"SLOADEXT",
     "0x5c":"SLOADBYTESEXT",
-    "0x5d":"SSTOREEXT",
     "0x5d":"SSTOREBYTESEXT",
     "0x60":"PUSH1",
     "0x61":"PUSH2",
@@ -145,7 +143,6 @@ cops = {
     "0xfe":"INVALID",
     "0xff":"SUICIDE"
 }
-
 allops = {
     "STOP": [0x00, 0, 0],
     "ADD": [0x01, 2, 1],
@@ -290,9 +287,8 @@ allops = {
     "STATEROOT": [0xfb, 1, 1],
     "TXEXECGAS": [0xfc, 0, 1],
     "REVERT": [0xfd, 0, 0],
-#    "CALLSTATIC": [0xfd, 7, 1],
+    "CALLSTATIC": [0xfd, 7, 1],
     "INVALID": [0xfe, 0, 0],  # 
     "SUICIDE": [0xff, 1, 0],
     "STOP": [0x00, 0, 0]
 }
-

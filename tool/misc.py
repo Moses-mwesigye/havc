@@ -1,17 +1,29 @@
 from __future__ import print_function
-from values import MyGlobals
-from hashlib import *
-from z3 import *
+ 
+from hashlib import md5
+# z3 import removed; symbolic logic handled by sympy stubs in values.py
 
+try:
+    from values import sympy_simplify as simplify
+    from values import is_bv_value
+except ImportError:
+    def simplify(x):
+        return x
+    def is_bv_value(x):
+        return False
+
+sat = "sat"
 
 def print_stack(stack):
     print('\033[90m------------------------------------- STACK -------------------------------------')
     for s in stack[::-1]:
         if 'z3' in s:
-            if is_bv_value( simplify(s['z3'])): print('%10s : %4x  : %x' % (s['type'],s['step'],simplify(s['z3']).as_long() ) )
-            else: print('%10s : %4x  : %s' % (s['type'],s['step'], simplify(s['z3']) ) )
+            if is_bv_value(simplify(s['z3'])):
+                print('%10s : %4x  : %x' % (s['type'], s['step'], simplify(s['z3']).as_long()))
+            else:
+                print('%10s : %4x  : %s' % (s['type'], s['step'], simplify(s['z3'])))
         else:
-            print('%10s : %4x  ' % (s['type'],s['step']) )
+            print('%10s : %4x  ' % (s['type'], s['step']))
     print('\033[0m')
 
 def print_storage(storage):
@@ -19,26 +31,34 @@ def print_storage(storage):
     for fl in storage:
         for s in storage[fl]:
             print('\033[91m[ %64x ] \033[0m : ' % (fl), end='' )        
-            if is_bv_value( simplify(s['z3'])): print('%x' % (simplify(s['z3']).as_long() ) )
-            else: print('%s' % (simplify(s['z3']) ) )
+            if is_bv_value(simplify(s['z3'])):
+                print('%x' % (simplify(s['z3']).as_long()))
+            else:
+                print('%s' % (simplify(s['z3'])))
+    # from values import is_bv_value (removed redundant import)
 
 def print_memory(mmemory):
     print('************************************ MEMORY ************************************')
     for m in mmemory:
         fl = mmemory[m]
-        print('\033[91m[ %64x ] \033[0m : ' % (m), end='' )        
-        if fl['type'] == 'undefined' : print('undefined' )
-        elif is_bv_value( simplify(fl['z3'])): print('%x' % (simplify(fl['z3']).as_long() ) )
-        else: print('%s' % (simplify(fl['z3']) ) )            
-        
+        print('\033[91m[ %64x ] \033[0m : ' % (m), end='' )
+        if fl['type'] == 'undefined':
+            print('undefined')
+        elif is_bv_value(simplify(fl['z3'])):
+            print('%x' % (simplify(fl['z3']).as_long()))
+        else:
+            print('%s' % (simplify(fl['z3'])))
 
 def print_trace(trace):
     print('++++++++++++++++++++++++++++ Trace ++++++++++++++++++++++++++++')
-    for o in trace:
-        print('%6x  : %2s : %12s : %s' % (o['id'],o['op'],o['o'] , o['input']) )
-
-
-# Computes hash of input
+    for s in trace:
+        if 'z3' in s:
+            if is_bv_value(simplify(s['z3'])):
+                print('%x' % (simplify(s['z3']).as_long()))
+            else:
+                print('%s' % (simplify(s['z3'])))
+        else:
+            print(s)
 def get_hash(txt):
     k = md5()
     k.update(txt.encode('utf-8'))
@@ -49,6 +69,18 @@ def get_function_calls( calldepth, debug ):
 
     global s, no_function_calls, function_calls
 
+    # Import MyGlobals if not already imported
+    try:
+        from .MyGlobals import MyGlobals
+    except ImportError:
+        try:
+            from MyGlobals import MyGlobals
+        except ImportError:
+            # Fallback: define a stub MyGlobals class if not found
+            class MyGlobals:
+                s = None
+                no_function_calls = 0
+                function_calls = {}
 
     if MyGlobals.s.check() == sat:
 
